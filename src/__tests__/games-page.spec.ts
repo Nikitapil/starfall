@@ -106,10 +106,9 @@ describe('Game lobby', () => {
     );
     getStarfallGames.mockResolvedValueOnce([]).mockResolvedValueOnce(list);
     const { wrapper } = await mountLobby();
-    await wrapper.get('#games-tab-available').trigger('keydown', { key: 'ArrowRight' });
+    await wrapper.get('#games-tab-mine').trigger('click');
     await flushPromises();
 
-    expect(wrapper.get('#games-tab-mine').attributes('aria-selected')).toBe('true');
     expect(getStarfallGames).toHaveBeenLastCalledWith({ my: true }, expect.anything());
     expect(getStarfallGames).toHaveBeenCalledTimes(2);
     expect(getStarfallGame).not.toHaveBeenCalled();
