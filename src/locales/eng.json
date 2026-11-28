@@ -68,6 +68,15 @@
     "emptyTitle": "No games available yet",
     "emptyText": "There are no games waiting for players right now. Check back soon for your next battle.",
     "available": "Available games",
+    "mine": "My games",
+    "mineEmptyTitle": "No games of your own yet",
+    "mineEmptyText": "Join an available game or create one to see it here.",
+    "winner": "Winner: {name}",
+    "status": {
+      "waiting": "Not started",
+      "active": "In progress",
+      "finished": "Finished"
+    },
     "gameCount": "{count} game | {count} games",
     "createTitle": "Create a game",
     "createDescription": "Set the starting health for your next battle. Both players begin with the same HP.",

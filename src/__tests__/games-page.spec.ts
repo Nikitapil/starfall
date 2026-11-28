@@ -1,19 +1,23 @@
 import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
-import type { StarfallGameListItemDto } from '@/api/swagger/Starfall/data-contracts';
+import {
+  StarfallGameListItemDtoStatusEnum as GameStatus,
+  type StarfallGameListItemDto
+} from '@/api/swagger/Starfall/data-contracts';
 import Games from '@/modules/games/pages/Games.vue';
 import CreateGameModal from '@/modules/games/components/CreateGameModal.vue';
 import { validation } from '@/plugins/validation';
 import appRouter from '@/router';
 import { mockDialog } from './helpers/mockDialog';
 
-const { getStarfallGames, createStarfallGame } = vi.hoisted(() => ({
+const { getStarfallGames, getStarfallGame, createStarfallGame } = vi.hoisted(() => ({
   getStarfallGames: vi.fn(),
+  getStarfallGame: vi.fn(),
   createStarfallGame: vi.fn()
 }));
 vi.mock('@/api/swagger/Starfall/Starfall', () => ({
-  useStarfall: () => ({ getStarfallGames, createStarfallGame })
+  useStarfall: () => ({ getStarfallGames, getStarfallGame, createStarfallGame })
 }));
 
 const mountLobby = async () => {
@@ -26,6 +30,7 @@ let nativeDialog: ReturnType<typeof mockDialog>;
 beforeEach(() => {
   nativeDialog = mockDialog();
   getStarfallGames.mockReset();
+  getStarfallGame.mockReset();
   createStarfallGame.mockReset();
 });
 enableAutoUnmount((unmount) => {
@@ -48,7 +53,7 @@ describe('Game lobby', () => {
 
     expect(wrapper.get('[role="status"]').text()).toContain('Loading games');
     expect(wrapper.text()).not.toContain('No games available yet');
-    expect(getStarfallGames).toHaveBeenCalledWith({ notStarted: true });
+    expect(getStarfallGames).toHaveBeenCalledWith({ notStarted: true }, expect.anything());
     resolveGames([]);
     await flushPromises();
 
@@ -61,8 +66,14 @@ describe('Game lobby', () => {
 
   it('renders returned games and opens the selected game route', async () => {
     getStarfallGames.mockResolvedValue([
-      { id: 'game-123456', players: ['Pilot Nova', 'Orion'], createdAt: '2026-09-05T12:30:00Z' },
-      { id: 'game-987654', players: [], createdAt: '2026-09-05T13:30:00Z' }
+      {
+        id: 'game-123456',
+        status: GameStatus.Waiting,
+        winner: null,
+        players: ['Pilot Nova', 'Orion'],
+        createdAt: '2026-09-05T12:30:00Z'
+      },
+      { id: 'game-987654', status: GameStatus.Waiting, winner: null, players: [], createdAt: '2026-09-05T13:30:00Z' }
     ] satisfies StarfallGameListItemDto[]);
     const { wrapper, router } = await mountLobby();
     await flushPromises();
@@ -70,6 +81,8 @@ describe('Game lobby', () => {
     expect(wrapper.findAll('li')).toHaveLength(2);
     expect(wrapper.text()).toContain('Pilot Nova · Orion');
     expect(wrapper.text()).toContain('No players yet');
+    expect(wrapper.text()).toContain('Not started');
+    expect(getStarfallGame).not.toHaveBeenCalled();
     expect(wrapper.text()).not.toContain('No games available yet');
     expect(getStarfallGames).toHaveBeenCalledOnce();
 
@@ -78,6 +91,67 @@ describe('Game lobby', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('game'));
     expect(router.currentRoute.value.params.gameId).toBe('game-123456');
     wrapper.unmount();
+  });
+
+  it('lists personal games in every state and names the winner of the finished game', async () => {
+    const list = [GameStatus.Waiting, GameStatus.Active, GameStatus.Finished].map(
+      (status) =>
+        ({
+          id: status,
+          status,
+          winner: status === GameStatus.Finished ? 'Orion' : null,
+          players: ['Nova', 'Orion'],
+          createdAt: '2026-09-05T12:30:00Z'
+        }) satisfies StarfallGameListItemDto
+    );
+    getStarfallGames.mockResolvedValueOnce([]).mockResolvedValueOnce(list);
+    const { wrapper } = await mountLobby();
+    await wrapper.get('#games-tab-available').trigger('keydown', { key: 'ArrowRight' });
+    await flushPromises();
+
+    expect(wrapper.get('#games-tab-mine').attributes('aria-selected')).toBe('true');
+    expect(getStarfallGames).toHaveBeenLastCalledWith({ my: true }, expect.anything());
+    expect(getStarfallGames).toHaveBeenCalledTimes(2);
+    expect(getStarfallGame).not.toHaveBeenCalled();
+    const rows = wrapper.findAll('li').map((row) => row.text());
+    expect(rows[0]).toContain('Not started');
+    expect(rows[1]).toContain('In progress');
+    expect(rows[2]).toContain('Finished');
+    expect(rows[2]).toContain('Winner: Orion');
+    expect(rows.filter((row) => row.includes('Winner:'))).toHaveLength(1);
+  });
+
+  it('keeps the personal tab empty when an earlier available-games request finishes late', async () => {
+    let resolveAvailable!: (games: StarfallGameListItemDto[]) => void;
+    getStarfallGames
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveAvailable = resolve;
+        })
+      )
+      .mockResolvedValueOnce([]);
+    const { wrapper } = await mountLobby();
+    await wrapper.get('#games-tab-mine').trigger('click');
+    await flushPromises();
+    resolveAvailable([
+      { id: 'public', status: GameStatus.Waiting, winner: null, players: [], createdAt: '2026-09-05T12:30:00Z' }
+    ]);
+    await flushPromises();
+    expect(wrapper.text()).toContain('No games of your own yet');
+    expect(wrapper.find('li').exists()).toBe(false);
+  });
+
+  it('reloads the list when a different tab is selected', async () => {
+    getStarfallGames.mockResolvedValue([]);
+    const { wrapper } = await mountLobby();
+    await wrapper.get('#games-tab-mine').trigger('click');
+    await wrapper.get('#games-tab-mine').trigger('click');
+    await wrapper.get('#games-tab-available').trigger('click');
+    expect(getStarfallGames.mock.calls.map(([query]) => query)).toEqual([
+      { notStarted: true },
+      { my: true },
+      { notStarted: true }
+    ]);
   });
 
   it('ends loading on failure and allows retrying the request', async () => {

@@ -293,6 +293,9 @@ export interface StarfallGameListItemDto {
   createdAt: string;
   /** Usernames of players connected to the game */
   players: string[];
+  status: StarfallGameListItemDtoStatusEnum;
+  /** Username of the winner */
+  winner: string | null;
 }
 
 export interface JoinStarfallGameDto {
@@ -432,6 +435,12 @@ export enum StarfallCardViewDtoTypeEnum {
 }
 
 export enum StarfallGameViewDtoStatusEnum {
+  Waiting = "waiting",
+  Active = "active",
+  Finished = "finished",
+}
+
+export enum StarfallGameListItemDtoStatusEnum {
   Waiting = "waiting",
   Active = "active",
   Finished = "finished",

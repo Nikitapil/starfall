@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useI18n } from '@/plugins/i18n';
-import type { StarfallGameListItemDto } from '@/api/swagger/Starfall/data-contracts.ts';
+import type { StarfallGameListItemDto } from '@/api/swagger/Starfall/data-contracts';
 import IconStar from '@/components/icons/IconStar.vue';
 import AppCard from '@/components/ui/AppCard.vue';
 import { computed } from 'vue';
@@ -33,11 +33,25 @@ const date = computed(() => formatCreatedAt(props.game.createdAt, locale.value))
           <IconStar class="size-5" />
         </span>
         <div class="min-w-0">
-          <h3 class="font-display text-lg font-semibold text-ink">
-            {{ t('lobby.gameName', { id: game.id.slice(0, 8) }) }}
-          </h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="font-display text-lg font-semibold text-ink">
+              {{ t('lobby.gameName', { id: game.id.slice(0, 8) }) }}
+            </h3>
+            <span
+              class="rounded-full border border-line bg-surface-raised px-2.5 py-1 text-xs font-medium"
+              :class="game.status === 'active' ? 'text-accent' : 'text-ink-muted'"
+            >
+              {{ t(`lobby.status.${game.status}`) }}
+            </span>
+          </div>
           <p class="mt-1 break-words text-sm text-ink-muted">
             {{ game.players.length ? game.players.join(' · ') : t('lobby.noPlayers') }}
+          </p>
+          <p
+            v-if="game.status === 'finished' && game.winner"
+            class="mt-1 break-words text-sm font-medium text-accent"
+          >
+            {{ t('lobby.winner', { name: game.winner }) }}
           </p>
         </div>
       </div>
