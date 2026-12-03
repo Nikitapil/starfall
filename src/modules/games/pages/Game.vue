@@ -511,19 +511,15 @@ const { t } = useI18n();
           </footer>
         </div>
 
-        <div
+        <PendingActionPanel
           v-if="game.pendingAction?.playerId === playerId"
-          class="pending-overlay"
-        >
-          <PendingActionPanel
-            :game="game"
-            :playerId="playerId"
-            :disabled="!canSend"
-            :loading="isSending"
-            @action="requestAction"
-            @inspect="inspect"
-          />
-        </div>
+          :game="game"
+          :playerId="playerId"
+          :disabled="!canSend"
+          :loading="isSending"
+          @action="requestAction"
+          @inspect="inspect"
+        />
       </div>
     </template>
     <CardPileModal
@@ -832,20 +828,6 @@ const { t } = useI18n();
   border-color: var(--color-accent);
   font-size: max(0.6875rem, 0.9em);
   color: var(--color-accent);
-}
-.pending-overlay {
-  position: absolute;
-  z-index: 20;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(100%, 46rem);
-  max-height: 90%;
-  overflow: auto;
-  background: var(--color-surface);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-panel);
-  font-size: 1rem;
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .game-page {

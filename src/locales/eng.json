@@ -290,6 +290,8 @@
       "playedShip": "Played ship"
     },
     "choices": {
+      "collapse": "Collapse choice panel",
+      "expand": "Expand choice panel",
       "scrap": "Choose cards to scrap",
       "discardDraw": "Discard, then draw",
       "opponentDiscard": "Discard cards before your turn",
