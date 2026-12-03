@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from '@/plugins/i18n';
-import { ref } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import AppPageHeader from '@/components/layout/AppPageHeader.vue';
 import AppButton from '@/components/ui/AppButton.vue';
@@ -11,15 +11,17 @@ import { useGamesList } from '../useGamesList';
 import GameListItem from '@/modules/games/components/GameListItem.vue';
 import CreateGameModal from '@/modules/games/components/CreateGameModal.vue';
 
-const { tab, games, getGames, selectTab, isLoading, error } = useGamesList();
+const { tab, games, getGames, selectTab, openTab, clear, isLoading, error } = useGamesList();
+
 const router = useRouter();
 const isCreateModalOpen = ref(false);
 
 const tabs = ['available', 'mine'] as const;
 
-getGames();
-
 const { t } = useI18n();
+
+onMounted(openTab);
+onUnmounted(clear);
 </script>
 
 <template>

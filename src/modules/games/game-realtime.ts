@@ -1,7 +1,9 @@
-import { io } from 'socket.io-client';
+import { io, type Socket } from 'socket.io-client';
 import { refreshAccessToken } from '@/api/api';
 import { getAuthToken } from '@/helpers/token-helpers';
 import type { GameView } from './game-types';
+
+type StarfallTarget = { gameId: string; room?: never } | { room: 'games_lobby'; gameId?: never };
 
 interface RealtimeCallbacks {
   onState: (game: GameView) => void;
@@ -10,12 +12,40 @@ interface RealtimeCallbacks {
 }
 
 export function createGameRealtime(gameId: string, callbacks: RealtimeCallbacks) {
-  const origin = new URL(import.meta.env.VITE_API_BASE_URL || '/').origin;
+  return createStarfallConnection(
+    { gameId },
+    (socket, markReady) => {
+      socket.on('game:state', (game: GameView) => {
+        if (game.id !== gameId || !markReady()) return;
+        callbacks.onState(game);
+        callbacks.onConnection(true);
+      });
+    },
+    callbacks
+  );
+}
+
+export function createLobbyRealtime(onListChanged: () => void) {
+  return createStarfallConnection({ room: 'games_lobby' }, (socket, markReady) => {
+    const refresh = () => {
+      if (markReady()) onListChanged();
+    };
+    socket.on('games_lobby:ready', refresh);
+    socket.on('game:created', refresh);
+  });
+}
+
+function createStarfallConnection<TTarget extends StarfallTarget>(
+  target: TTarget,
+  listen: (socket: Socket, markReady: () => boolean) => void,
+  callbacks: Partial<Pick<RealtimeCallbacks, 'onConnection' | 'onError'>> = {}
+) {
+  const origin = new URL(import.meta.env.VITE_API_BASE_URL || '/', window.location.href).origin;
   const socket = io(`${origin}/starfall`, {
     autoConnect: false,
     transports: ['websocket'],
     withCredentials: true,
-    auth: (done) => done({ token: getAuthToken(), gameId })
+    auth: (done) => done({ ...target, token: getAuthToken() })
   });
   let disposed = false;
   let stopped = true;
@@ -35,7 +65,7 @@ export function createGameRealtime(gameId: string, callbacks: RealtimeCallbacks)
 
   const fail = async (status?: number) => {
     if (disposed || stopped) return;
-    callbacks.onConnection(false);
+    callbacks.onConnection?.(false);
     if (status === 401 && !refreshed) {
       if (refreshing) return;
       refreshing = true;
@@ -47,14 +77,14 @@ export function createGameRealtime(gameId: string, callbacks: RealtimeCallbacks)
       } catch {
         if (!disposed && !stopped) {
           stopped = true;
-          callbacks.onError(401);
+          callbacks.onError?.(401);
         }
       } finally {
         refreshing = false;
       }
       return;
     }
-    callbacks.onError(status);
+    callbacks.onError?.(status);
     if (status === 400 || status === 401 || status === 403 || status === 404) {
       stopped = true;
       socket.disconnect();
@@ -63,16 +93,15 @@ export function createGameRealtime(gameId: string, callbacks: RealtimeCallbacks)
     }
   };
 
-  socket.on('game:state', (game: GameView) => {
-    if (disposed || stopped || game.id !== gameId) return;
+  listen(socket, () => {
+    if (disposed || stopped) return false;
     refreshed = false;
     retryDelay = 1000;
-    callbacks.onState(game);
-    callbacks.onConnection(true);
+    return true;
   });
   socket.on('disconnect', (reason) => {
     if (disposed || stopped) return;
-    callbacks.onConnection(false);
+    callbacks.onConnection?.(false);
     if (reason === 'io server disconnect') reconnect();
   });
   socket.on('connect_error', (error: Error & { data?: { status?: number } }) => void fail(error.data?.status));

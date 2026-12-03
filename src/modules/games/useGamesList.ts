@@ -2,6 +2,7 @@ import { computed, ref } from 'vue';
 import { i18n } from '@/plugins/i18n';
 import type { StarfallGameListItemDto } from '@/api/swagger/Starfall/data-contracts';
 import { useStarfall } from '@/api/swagger/Starfall/Starfall';
+import { createLobbyRealtime } from './game-realtime';
 
 export type GamesTab = 'available' | 'mine';
 
@@ -13,13 +14,14 @@ export const useGamesList = () => {
   const isError = ref(false);
   const error = computed(() => (isError.value ? i18n.global.t('lobby.loadFailed') : ''));
   let request: AbortController | undefined;
+  let lobby: ReturnType<typeof createLobbyRealtime> | undefined;
 
-  const getGames = async () => {
+  const loadGames = async (background = false) => {
     request?.abort();
     request = new AbortController();
     const { signal } = request;
     const mine = tab.value === 'mine';
-    isLoading.value = true;
+    if (!background) isLoading.value = true;
     isError.value = false;
     try {
       const list = await getStarfallGames(mine ? { my: true } : { notStarted: true }, { signal });
@@ -31,11 +33,25 @@ export const useGamesList = () => {
     }
   };
 
+  const clear = () => {
+    lobby?.clear();
+    lobby = undefined;
+  };
+
+  const openTab = () => {
+    clear();
+    if (tab.value === 'available') {
+      lobby = createLobbyRealtime(() => loadGames(true));
+      lobby.connect();
+    }
+    return loadGames();
+  };
+
   const selectTab = (next: GamesTab) => {
     if (next === tab.value) return;
     tab.value = next;
-    return getGames();
+    return openTab();
   };
 
-  return { tab, games, isLoading, error, getGames, selectTab };
+  return { tab, games, isLoading, error, getGames: () => loadGames(), selectTab, openTab, clear };
 };

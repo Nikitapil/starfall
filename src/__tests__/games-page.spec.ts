@@ -20,6 +20,11 @@ vi.mock('@/api/swagger/Starfall/Starfall', () => ({
   useStarfall: () => ({ getStarfallGames, getStarfallGame, createStarfallGame })
 }));
 
+const { createLobbyRealtime } = vi.hoisted(() => ({
+  createLobbyRealtime: vi.fn((onListChanged: () => void) => ({ onListChanged, connect: vi.fn(), clear: vi.fn() }))
+}));
+vi.mock('@/modules/games/game-realtime', () => ({ createLobbyRealtime }));
+
 const mountLobby = async () => {
   const router = createRouter({ history: createMemoryHistory(), routes: appRouter.options.routes });
   await router.push('/games');
@@ -29,6 +34,7 @@ const mountLobby = async () => {
 let nativeDialog: ReturnType<typeof mockDialog>;
 beforeEach(() => {
   nativeDialog = mockDialog();
+  createLobbyRealtime.mockClear();
   getStarfallGames.mockReset();
   getStarfallGame.mockReset();
   createStarfallGame.mockReset();
@@ -62,6 +68,34 @@ describe('Game lobby', () => {
     expect(wrapper.find('ul').exists()).toBe(false);
     expect(wrapper.get('button').text()).toContain('Create game');
     wrapper.unmount();
+  });
+
+  it('refreshes available cards on a lobby notification and releases the subscription on exit', async () => {
+    const game = {
+      id: 'new-game',
+      status: GameStatus.Waiting,
+      winner: null,
+      players: ['Orion'],
+      createdAt: '2026-11-30T12:00:00Z'
+    };
+    getStarfallGames.mockResolvedValueOnce([]).mockResolvedValueOnce([game]).mockResolvedValue([]);
+    const { wrapper } = await mountLobby();
+    await flushPromises();
+    const subscription = createLobbyRealtime.mock.results[0]!.value;
+    expect(subscription.connect).toHaveBeenCalledOnce();
+
+    subscription.onListChanged();
+    await flushPromises();
+    expect(getStarfallGames).toHaveBeenLastCalledWith({ notStarted: true }, expect.anything());
+    expect(wrapper.get('li').text()).toContain('Orion');
+
+    await wrapper.get('#games-tab-mine').trigger('click');
+    expect(subscription.clear).toHaveBeenCalledOnce();
+    expect(createLobbyRealtime).toHaveBeenCalledOnce();
+    await wrapper.get('#games-tab-available').trigger('click');
+    expect(createLobbyRealtime).toHaveBeenCalledTimes(2);
+    wrapper.unmount();
+    expect(createLobbyRealtime.mock.results[1]!.value.clear).toHaveBeenCalledOnce();
   });
 
   it('renders returned games and opens the selected game route', async () => {

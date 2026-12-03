@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
-import { createGameRealtime } from '@/modules/games/game-realtime';
+import { createGameRealtime, createLobbyRealtime } from '@/modules/games/game-realtime';
 import { deferred, makeGame } from './helpers/game-fixtures';
 
 const transport = vi.hoisted(() => {
@@ -123,4 +123,19 @@ describe('Socket.IO game transport', () => {
     await vi.advanceTimersByTimeAsync(30000);
     expect(transport.socket.connect).toHaveBeenCalledOnce();
   });
+});
+
+it('refreshes the lobby after joining, on game creation, and after rejoining', () => {
+  client.clear();
+  const refresh = vi.fn();
+  client = createLobbyRealtime(refresh);
+  client.connect();
+  receive('games_lobby:ready');
+  receive('game:created');
+  receive('disconnect', 'transport close');
+  receive('games_lobby:ready');
+  expect(refresh).toHaveBeenCalledTimes(3);
+  client.clear();
+  receive('game:created');
+  expect(refresh).toHaveBeenCalledTimes(3);
 });
