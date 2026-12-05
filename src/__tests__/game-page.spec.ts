@@ -432,6 +432,30 @@ describe('game page', () => {
     await flushPromises();
     expect(api.executeStarfallCommand.mock.calls[0]![1].type).toBe('end_turn');
   });
+  it.each([
+    { attack: 4, needsConfirmation: false },
+    { attack: 5, needsConfirmation: true }
+  ])('checks outpost defenses before ending the turn with $attack Combat', async ({ attack, needsConfirmation }) => {
+    const game = makeGame();
+    Object.assign(game.players[0]!, { attack, money: 0, hand: [], handCount: 0 });
+    const base = makeCard({ type: 'base' as GameCard['type'], currentDefense: 2 });
+    game.players[1]!.bases = [
+      base,
+      { ...base, id: 'strong-outpost', outpost: true, currentDefense: 7 },
+      { ...base, id: 'weak-outpost', outpost: true, currentDefense: 5 }
+    ];
+    api.getStarfallGame.mockResolvedValue(game);
+    const wrapper = await setup();
+    await findButton(wrapper, 'End turn').trigger('click');
+    await flushPromises();
+    if (needsConfirmation) {
+      expect(document.querySelector('dialog')?.textContent).toContain('End your turn?');
+      expect(api.executeStarfallCommand).not.toHaveBeenCalled();
+    } else {
+      expect(document.querySelector('dialog')).toBeNull();
+      expect(api.executeStarfallCommand.mock.calls[0]![1].type).toBe('end_turn');
+    }
+  });
   it('spends all remaining Combat on the opponent and hides the attack when it is exhausted', async () => {
     const afterAttack = makeGame({ version: 2 });
     afterAttack.players[0]!.attack = 0;

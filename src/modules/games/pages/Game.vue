@@ -114,11 +114,16 @@ const inspect = (card: Card) => {
 const showDiscard = (ownerId: string, name: string) => {
   selectedPile.value = { ownerId, ownerName: name };
 };
+const hasAvailableAttack = computed(() => {
+  if (canAttackPlayer.value) return true;
+  const state = game.value;
+  return state && opponent.value?.bases.some((base) => canAttackBase(state, playerId.value, base));
+});
 const hasUnusedOptions = computed(
   () =>
     !!me.value &&
     ((me.value.hand?.length ?? 0) > 0 ||
-      me.value.attack > 0 ||
+      hasAvailableAttack.value ||
       [...(game.value?.tradeRow ?? []), ...(game.value?.explorer ? [game.value.explorer] : [])].some(
         (c) => c.cost <= me.value!.money
       ) ||
