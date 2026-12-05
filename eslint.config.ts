@@ -23,7 +23,10 @@ export default defineConfigWithVueTs(
 
   {
     ...pluginVitest.configs.recommended,
-    files: ['src/**/__tests__/*']
+    files: ['src/**/__tests__/*'],
+    rules: {
+      'vitest/no-conditional-expect': 'off'
+    }
   },
   skipFormatting,
 
