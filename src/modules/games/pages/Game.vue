@@ -27,6 +27,7 @@ const gameId = computed(() => String(route.params.gameId ?? ''));
 const playerId = computed(() => (auth.user ? String(auth.user.id) : ''));
 const {
   game,
+  lastAction,
   lobby,
   me,
   opponent,
@@ -98,6 +99,16 @@ const requestCardAction = (action: GameAction) => {
 };
 
 const isWaitingLobby = computed(() => lobby.value?.status === 'waiting' && lobby.value?.players.length < 2);
+const activeAbility = computed(() =>
+  lastAction.value?.type === 'use_ability' && lastAction.value.version === game.value?.version ? lastAction.value : null
+);
+const beforeCardLeave = (element: Element) => {
+  const card = element as HTMLButtonElement;
+  card.inert = true;
+  if (game.value?.scrappedCards.some((item) => item.id === card.dataset.cardId)) {
+    card.classList.add('scrapped-card');
+  }
+};
 const isWinner = computed(() => game.value?.winnerId === playerId.value);
 
 const pileCards = computed(() => {
@@ -328,21 +339,25 @@ const { t } = useI18n();
             class="fleet-lane enemy-lane"
             :aria-label="t('game.board.enemyFleet')"
           >
-            <div
-              v-if="enemyCards.length"
+            <TransitionGroup
+              tag="div"
+              name="card"
+              type="animation"
               class="fleet-cards"
               :style="{ '--cards': enemyCards.length }"
+              @before-leave="beforeCardLeave"
             >
               <TableCard
                 v-for="card in enemyCards"
                 :key="card.id"
                 :card="card"
                 in-play
+                :ability-version="activeAbility?.cardId === card.id ? activeAbility.version : undefined"
                 :actionable="card.type === 'base' && canAct && canAttackBase(game, playerId, card)"
                 @inspect="inspect"
                 @activate="activateCard"
               />
-            </div>
+            </TransitionGroup>
           </section>
         </div>
 
@@ -356,9 +371,21 @@ const { t } = useI18n();
             :aria-label="t('game.tradeDeckCount', { count: game.unusedTradeDeckCount })"
             ><IconGameResource kind="deck" />{{ game.unusedTradeDeckCount }}</span
           >
-          <div class="market-cards">
+          <TransitionGroup
+            tag="div"
+            class="market-cards"
+            :style="{ '--purchase-distance': isMyTurn ? '70%' : '-70%' }"
+            name="card"
+            type="animation"
+            @before-leave="beforeCardLeave"
+          >
             <TableCard
-              v-for="card in marketCards"
+              v-for="(card, index) in marketCards"
+              :style="{
+                '--column': index + 1,
+                '--portrait-column': (index % 3) + 1,
+                '--portrait-row': Math.floor(index / 3) + 1
+              }"
               :key="card.id"
               :card="card"
               market
@@ -367,7 +394,7 @@ const { t } = useI18n();
               @inspect="inspect"
               @activate="activateCard"
             />
-          </div>
+          </TransitionGroup>
           <p
             v-if="me.nextShipToTop"
             class="market-hint text-accent"
@@ -381,42 +408,50 @@ const { t } = useI18n();
             class="fleet-lane own-bases"
             :aria-label="t('game.yourBases')"
           >
-            <div
-              v-if="me.bases.length"
+            <TransitionGroup
+              tag="div"
+              name="card"
+              type="animation"
               class="base-cards"
               :style="{ '--base-rows': Math.min(me.bases.length, 2) }"
+              @before-leave="beforeCardLeave"
             >
               <TableCard
                 v-for="card in me.bases"
                 :key="card.id"
                 :card="card"
                 in-play
+                :ability-version="activeAbility?.cardId === card.id ? activeAbility.version : undefined"
                 :actionable="hasAvailableAbility(card)"
                 @inspect="inspect"
                 @activate="activateCard"
               />
-            </div>
+            </TransitionGroup>
           </section>
 
           <section
             class="fleet-lane own-lane"
             :aria-label="t('game.yourShips')"
           >
-            <div
-              v-if="me.playedShips.length"
+            <TransitionGroup
+              tag="div"
+              name="card"
+              type="animation"
               class="fleet-cards"
               :style="{ '--cards': me.playedShips.length }"
+              @before-leave="beforeCardLeave"
             >
               <TableCard
                 v-for="card in me.playedShips"
                 :key="card.id"
                 :card="card"
                 in-play
+                :ability-version="activeAbility?.cardId === card.id ? activeAbility.version : undefined"
                 :actionable="hasAvailableAbility(card)"
                 @inspect="inspect"
                 @activate="activateCard"
               />
-            </div>
+            </TransitionGroup>
           </section>
 
           <PlayerStatus
@@ -431,10 +466,13 @@ const { t } = useI18n();
             class="hand-zone"
             :aria-label="t('game.yourHand')"
           >
-            <div
-              v-if="me.hand?.length"
+            <TransitionGroup
+              tag="div"
+              name="card"
+              type="animation"
               class="hand-cards"
-              :style="{ '--cards': me.hand.length }"
+              :style="{ '--cards': me.hand?.length ?? 0 }"
+              @before-leave="beforeCardLeave"
             >
               <TableCard
                 v-for="card in me.hand"
@@ -444,7 +482,7 @@ const { t } = useI18n();
                 @inspect="inspect"
                 @activate="activateCard"
               />
-            </div>
+            </TransitionGroup>
           </section>
 
           <footer class="turn-bar">
@@ -727,6 +765,11 @@ const { t } = useI18n();
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+.fleet-cards:empty,
+.base-cards:empty,
+.hand-cards:empty {
+  display: none;
+}
 .fleet-cards {
   grid-template-columns: repeat(var(--cards), minmax(110px, 14em));
   grid-template-rows: minmax(0, 1fr);
@@ -754,6 +797,66 @@ const { t } = useI18n();
   grid-template-rows: minmax(0, 1fr);
   justify-content: center;
   gap: 0.75em;
+}
+.market-cards > .table-card {
+  grid-column: var(--column);
+  grid-row: 1;
+}
+.card-leave-active {
+  pointer-events: none;
+  z-index: 1;
+}
+.hand-cards > .card-leave-active:not(.scrapped-card),
+.fleet-cards > .card-leave-active[data-card-type='ship']:not(.scrapped-card) {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .is-in-play.card-enter-active {
+    animation: play-card 280ms ease-out;
+  }
+  .card-leave-active.is-in-play[data-card-type='base'],
+  .card-leave-active.scrapped-card {
+    animation: remove-card 220ms ease-in forwards;
+  }
+  .market-cards > .card-leave-active {
+    animation: buy-card 280ms ease-in forwards;
+  }
+  .market-cards > .card-leave-active.scrapped-card {
+    animation: scrap-market-card 280ms ease-in forwards;
+  }
+}
+@keyframes play-card {
+  from {
+    translate: 0 7px;
+    opacity: 0.6;
+  }
+}
+@keyframes remove-card {
+  to {
+    scale: 0.82;
+    opacity: 0;
+  }
+}
+@keyframes buy-card {
+  30% {
+    scale: 1.05;
+    border-color: var(--color-warning);
+  }
+  to {
+    translate: 0 var(--purchase-distance);
+    scale: 0.55;
+    opacity: 0;
+  }
+}
+@keyframes scrap-market-card {
+  35% {
+    rotate: -4deg;
+    box-shadow: inset 0 0 14px var(--color-danger);
+  }
+  to {
+    transform: rotate(4deg) scale(0.88, 0.04);
+    opacity: 0;
+  }
 }
 .trade-deck-count {
   position: absolute;
@@ -882,6 +985,10 @@ const { t } = useI18n();
   .market-cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  .market-cards > .table-card {
+    grid-column: var(--portrait-column);
+    grid-row: var(--portrait-row);
   }
   .trade-deck-count {
     bottom: 100%;

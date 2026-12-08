@@ -1,12 +1,12 @@
 import { io, type Socket } from 'socket.io-client';
 import { refreshAccessToken } from '@/api/api';
 import { getAuthToken } from '@/helpers/token-helpers';
-import type { GameView } from './game-types';
+import type { GameView, PublicGameAction } from './game-types';
 
 type StarfallTarget = { gameId: string; room?: never } | { room: 'games_lobby'; gameId?: never };
 
 interface RealtimeCallbacks {
-  onState: (game: GameView) => void;
+  onState: (game: GameView, action?: PublicGameAction) => void;
   onConnection: (ready: boolean) => void;
   onError: (status?: number) => void;
 }
@@ -15,9 +15,9 @@ export function createGameRealtime(gameId: string, callbacks: RealtimeCallbacks)
   return createStarfallConnection(
     { gameId },
     (socket, markReady) => {
-      socket.on('game:state', (game: GameView) => {
+      socket.on('game:state', (game: GameView, action?: PublicGameAction) => {
         if (game.id !== gameId || !markReady()) return;
-        callbacks.onState(game);
+        callbacks.onState(game, action);
         callbacks.onConnection(true);
       });
     },

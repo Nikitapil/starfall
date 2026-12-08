@@ -13,6 +13,7 @@ const props = defineProps<{
   market?: boolean;
   remaining?: number;
   inPlay?: boolean;
+  abilityVersion?: number;
 }>();
 const emit = defineEmits<{ inspect: [card: GameCard]; activate: [card: GameCard] }>();
 const { t } = useI18n();
@@ -80,6 +81,8 @@ const effects = computed(() => {
   <button
     type="button"
     class="table-card"
+    :data-card-id="card.id"
+    :data-card-type="card.type"
     :class="[
       { 'is-actionable': actionable, 'is-outpost': card.outpost, 'is-in-play': inPlay },
       factionColors[card.fraction]
@@ -91,6 +94,14 @@ const effects = computed(() => {
     @blur="cancelInspection"
     @keydown.esc="cancelInspection"
   >
+    <Transition name="ability">
+      <span
+        v-if="abilityVersion !== undefined"
+        :key="abilityVersion"
+        class="ability-ring"
+        aria-hidden="true"
+      />
+    </Transition>
     <span class="card-content">
       <span class="card-heading">
         <span class="card-name text-ink">{{ card.name }}</span>
@@ -177,6 +188,25 @@ const effects = computed(() => {
   </button>
 </template>
 <style scoped>
+.ability-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ability-enter-active {
+    animation: ability-pulse 280ms ease-out;
+  }
+}
+@keyframes ability-pulse {
+  from {
+    box-shadow: 0 0 0 2px var(--color-accent);
+  }
+  to {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
 .table-card {
   container-type: size;
   position: relative;

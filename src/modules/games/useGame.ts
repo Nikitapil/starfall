@@ -4,14 +4,15 @@ import { i18n } from '@/plugins/i18n';
 import { createUuid } from '@/helpers/uuid';
 import { useStarfall } from '@/api/swagger/Starfall/Starfall';
 import type { StarfallLobbyDto } from '@/api/swagger/Starfall/data-contracts';
-import type { GameAction, GameCommand, GameView } from './game-types';
+import type { GameAction, GameCommand, GameView, PublicGameAction } from './game-types';
 import { createGameRealtime } from './game-realtime';
 
 const REQUEST_TIMEOUT = 10000;
 
-export function useGame(gameId: MaybeRefOrGetter<string>, playerId: Ref<string>) {
+export const useGame = (gameId: MaybeRefOrGetter<string>, playerId: Ref<string>) => {
   const api = useStarfall();
   const game = ref<GameView | null>(null);
+  const lastAction = ref<(PublicGameAction & { version: number }) | null>(null);
   const lobby = ref<StarfallLobbyDto | null>(null);
   const isLoading = ref(true);
   const isRefreshing = ref(false);
@@ -55,7 +56,17 @@ export function useGame(gameId: MaybeRefOrGetter<string>, playerId: Ref<string>)
     if (socketReady || terminal.value || !game.value) return;
     if (!realtime) {
       realtime = createGameRealtime(toValue(gameId), {
-        onState: applyGame,
+        onState: (next, action) => {
+          applyGame(next);
+          if (
+            action &&
+            next.id === game.value?.id &&
+            next.version === game.value.version &&
+            next.version !== lastAction.value?.version
+          ) {
+            lastAction.value = { ...action, version: next.version };
+          }
+        },
         onConnection: (ready) => {
           socketReady = ready;
           isSynced.value = ready;
@@ -212,6 +223,7 @@ export function useGame(gameId: MaybeRefOrGetter<string>, playerId: Ref<string>)
   };
   return {
     game,
+    lastAction,
     lobby,
     me,
     opponent,

@@ -6,3 +6,11 @@ type ActionOf<T> = T extends { type: infer K extends string; payload: infer P } 
 export type GameAction = ActionOf<GameCommand>;
 export type GameCard = StarfallCardViewDto;
 export type GameView = StarfallGameViewDto;
+
+export interface PublicGameAction {
+  type: GameAction['type'];
+  playerId: string;
+  cardId?: string;
+  cardName?: string;
+  amount?: number;
+}

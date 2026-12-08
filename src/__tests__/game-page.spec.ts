@@ -43,7 +43,10 @@ async function setup() {
     ]
   });
   await router.push('/games/game-1');
-  const wrapper = mount(Game, { attachTo: document.body, global: { plugins: [router, validation] } });
+  const wrapper = mount(Game, {
+    attachTo: document.body,
+    global: { plugins: [router, validation], stubs: { 'transition-group': false } }
+  });
   await flushPromises();
   return wrapper;
 }
@@ -81,6 +84,67 @@ describe('game page', () => {
     expect(document.querySelector('dialog h2')?.textContent).toBe('Bob · Discard');
     expect(api.executeStarfallCommand).not.toHaveBeenCalled();
   });
+
+  it('updates health after a remote hit without a caption or player animation', async () => {
+    const wrapper = await setup();
+    expect(wrapper.find('.action-feedback').exists()).toBe(false);
+    const animate = vi.fn(() => ({ cancel: vi.fn() }));
+    Object.defineProperty(wrapper.get('.own-status .authority').element, 'animate', { value: animate });
+    const action = { type: 'attack_player', playerId: '2', amount: 4 } as const;
+    const next = makeGame({ version: 2 });
+    next.players[0]!.hp -= 4;
+    realtimeMock.callbacks!.onState(next, action);
+    await flushPromises();
+    expect(wrapper.get('.own-status .authority').text()).toBe('46');
+    expect(wrapper.find('.action-feedback').exists()).toBe(false);
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('uses fleet entry for a play and pulses an existing card for each new ability action', async () => {
+    const wrapper = await setup();
+    const next = makeGame({ version: 2 });
+    const card = next.players[0]!.hand!.pop()!;
+    next.players[0]!.playedShips = [card];
+    realtimeMock.callbacks!.onState(next, { type: 'play_card', playerId: '1', cardId: card.id });
+    await flushPromises();
+    const played = wrapper.get('.own-lane .table-card');
+    expect(played.classes()).toContain('card-enter-active');
+    const action = { type: 'use_ability', playerId: '1', cardId: card.id } as const;
+    realtimeMock.callbacks!.onState({ ...next, version: 3 }, action);
+    await flushPromises();
+    const pulse = played.get('.ability-ring').element;
+    realtimeMock.callbacks!.onState({ ...next, version: 3 }, action);
+    await flushPromises();
+    expect(played.get('.ability-ring').element).toBe(pulse);
+    realtimeMock.callbacks!.onState({ ...next, version: 4 }, action);
+    await flushPromises();
+    expect(played.get('.ability-ring').element).not.toBe(pulse);
+    expect(wrapper.get('.own-lane .table-card').element).toBe(played.element);
+  });
+
+  it.each([
+    { scrapped: false, actor: '1', distance: '70%' },
+    { scrapped: false, actor: '2', distance: '-70%' },
+    { scrapped: true, actor: '2', distance: '-70%' }
+  ])(
+    'selects the market leave effect for player $actor (scrapped: $scrapped)',
+    async ({ scrapped, actor, distance }) => {
+      const wrapper = await setup();
+      const market = wrapper.get<HTMLElement>('.market-cards');
+      const card = market.get<HTMLElement>('[data-card-id="trade-1"]').element;
+      const next = makeGame({ version: 2, currentPlayerId: actor, tradeRow: [] });
+      const removed = makeGame().tradeRow[0]!;
+      if (scrapped) next.scrappedCards.push(removed);
+      else next.players.find((p) => p.id === actor)!.discard.push(removed);
+      realtimeMock.callbacks!.onState(next);
+      await flushPromises();
+      expect(card.classList.contains('card-leave-active')).toBe(true);
+      expect(card.classList.contains('scrapped-card')).toBe(scrapped);
+      expect(market.element.style.getPropertyValue('--purchase-distance')).toBe(distance);
+      expect(card.inert).toBe(true);
+      await vi.waitFor(() => expect(wrapper.element.contains(card)).toBe(false));
+    }
+  );
 
   it('clears the socket when the page unmounts', async () => {
     const wrapper = await setup();

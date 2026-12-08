@@ -65,7 +65,10 @@ describe('Socket.IO game transport', () => {
     receive('game:state', makeGame({ id: 'foreign' }));
     expect(callbacks.onConnection).not.toHaveBeenCalled();
     receive('game:state', makeGame());
-    expect(callbacks.onState).toHaveBeenCalledWith(makeGame());
+    expect(callbacks.onState).toHaveBeenCalledWith(makeGame(), undefined);
+    const action = { type: 'end_turn', playerId: '2' };
+    receive('game:state', makeGame({ version: 2 }), action);
+    expect(callbacks.onState).toHaveBeenLastCalledWith(makeGame({ version: 2 }), action);
     expect(callbacks.onConnection).toHaveBeenLastCalledWith(true);
     receive('disconnect', 'transport close');
     expect(callbacks.onConnection).toHaveBeenLastCalledWith(false);
