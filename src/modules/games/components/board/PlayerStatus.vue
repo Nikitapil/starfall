@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from '@/plugins/i18n';
 import type { StarfallPlayerViewDto } from '@/api/swagger/Starfall/data-contracts';
 import AppButton from '@/components/ui/AppButton.vue';
 import IconGameResource from '@/components/icons/IconGameResource.vue';
 
-defineProps<{ player: StarfallPlayerViewDto; active: boolean; own?: boolean }>();
+const props = defineProps<{ player: StarfallPlayerViewDto; active: boolean; own?: boolean }>();
 defineEmits<{ discard: [] }>();
 const { t } = useI18n();
+const discardLabel = computed(() => t('game.requiredDiscard', props.player.requiredDiscardCount));
 </script>
 <template>
   <section
@@ -26,6 +28,15 @@ const { t } = useI18n();
       >
         {{ player.username }}
       </h2>
+      <span
+        v-if="player.requiredDiscardCount > 0"
+        class="shrink-0 whitespace-nowrap font-mono font-semibold text-danger"
+        role="img"
+        :aria-label="discardLabel"
+        :title="discardLabel"
+      >
+        <span class="text-[1.2em] leading-none">↓</span>{{ player.requiredDiscardCount }}
+      </span>
     </div>
     <span
       class="authority text-success"

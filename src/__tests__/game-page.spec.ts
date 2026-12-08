@@ -66,6 +66,26 @@ const doubleClick = async ({ element }: { element: Element }) => {
 };
 
 describe('game page', () => {
+  it.each([
+    { target: 0, panel: 'own-status', name: 'Alice' },
+    { target: 1, panel: 'opponent-status', name: 'Bob' }
+  ])('updates the discard indicator beside $name from game snapshots', async ({ target, panel, name }) => {
+    const wrapper = await setup();
+    const indicator = '.player-identity [role="img"]';
+    expect(wrapper.find(indicator).exists()).toBe(false);
+    for (const [index, count] of [1, 2, 0].entries()) {
+      const next = makeGame({ version: index + 2 });
+      next.players[target]!.requiredDiscardCount = count;
+      realtimeMock.callbacks!.onState(next);
+      await flushPromises();
+      expect(wrapper.findAll(indicator)).toHaveLength(count ? 1 : 0);
+      if (count) {
+        expect(wrapper.get(`.${panel} .player-identity h2`).text()).toBe(name);
+        expect(wrapper.get(`.${panel} ${indicator}`).text()).toBe(`↓${count}`);
+      }
+    }
+  });
+
   it('translates an open confirmation and discard pile without sending commands', async () => {
     const wrapper = await setup();
     await findButton(wrapper, 'End turn').trigger('click');

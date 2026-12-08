@@ -334,6 +334,7 @@
     "opponent": "Opponent",
     "activeTurn": "Active turn",
     "discardCount": "Discard ({count})",
+    "requiredDiscard": "Must discard {count} card at the start of the turn | Must discard {count} cards at the start of the turn",
     "emptyZone": "No cards here yet.",
     "emptyPile": "No cards here.",
     "cardDetails": "View {name} details",

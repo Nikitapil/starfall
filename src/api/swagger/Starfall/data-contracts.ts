@@ -260,6 +260,7 @@ export interface StarfallPlayerViewDto {
   isWinner: boolean;
   hand?: StarfallCardViewDto[];
   handCount: number;
+  requiredDiscardCount: number;
   deckCount: number;
   discard: StarfallCardViewDto[];
   bases: StarfallCardViewDto[];
