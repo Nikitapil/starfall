@@ -88,6 +88,7 @@ const effects = computed(() => {
       factionColors[card.fraction]
     ]"
     :aria-label="t('game.cardDetails', { name: card.name })"
+    :aria-description="actionable ? t('game.board.available') : undefined"
     :title="`${card.name} · ${factionNames[card.fraction]} · ${t(`game.cardTypes.${card.outpost ? 'outpost' : card.type}`)}`"
     @click="handleClick"
     @dblclick.prevent="handleDoubleClick"
@@ -181,9 +182,9 @@ const effects = computed(() => {
       </span>
     </span>
     <span
-      v-if="actionable"
+      v-if="actionable && !market"
       class="action-marker"
-      :aria-label="t('game.board.available')"
+      aria-hidden="true"
     />
   </button>
 </template>
@@ -280,12 +281,13 @@ const effects = computed(() => {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 1.2em;
-  height: 1.2em;
+  width: 1.8em;
+  height: 1.8em;
   border: 1px solid currentColor;
   border-radius: 50%;
   font-family: var(--font-mono);
-  font-size: 1em;
+  font-size: max(0.6875rem, 1em);
+  line-height: 1;
 }
 .card-art-slot {
   position: relative;
