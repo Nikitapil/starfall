@@ -25,7 +25,16 @@ const { t } = useI18n();
       :outpost="card.outpost"
       :class="factionColors[card.fraction]"
     />
-    <p class="mt-3 text-sm text-ink-muted">
+    <p
+      v-if="card.type === 'event'"
+      class="mt-3 text-sm"
+    >
+      {{ t(`game.events.rules.${card.name.replace(/ /g, '')}`) }}
+    </p>
+    <p
+      v-else
+      class="mt-3 text-sm text-ink-muted"
+    >
       {{
         t('game.cardSummary', {
           faction: factionNames[card.fraction],
@@ -34,7 +43,10 @@ const { t } = useI18n();
         })
       }}
     </p>
-    <p class="mt-3 font-mono text-sm">
+    <p
+      v-if="card.type !== 'event'"
+      class="mt-3 font-mono text-sm"
+    >
       {{ t('game.resources.trade', { count: card.money }) }} · {{ t('game.resources.combat', { count: card.attack })
       }}<span v-if="card.type === 'base'">
         · {{ t('game.resources.defense', { count: card.currentDefense ?? card.health ?? 0 }) }}</span

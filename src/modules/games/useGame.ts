@@ -31,7 +31,9 @@ export const useGame = (gameId: MaybeRefOrGetter<string>, playerId: Ref<string>)
   const opponent = computed(() => game.value?.players.find((p) => p.id !== playerId.value));
   const isMyTurn = computed(() => game.value?.status === 'active' && game.value.currentPlayerId === playerId.value);
   const canSend = computed(() => isSynced.value && !terminal.value && !isSending.value && !uncertainCommand.value);
-  const canAct = computed(() => canSend.value && isMyTurn.value && !game.value?.pendingAction);
+  const canAct = computed(
+    () => canSend.value && isMyTurn.value && !game.value?.pendingAction && !game.value?.pendingEvent
+  );
   const canJoin = computed(
     () => canSend.value && !game.value && lobby.value?.status === 'waiting' && lobby.value.players.length < 2
   );
@@ -204,7 +206,10 @@ export const useGame = (gameId: MaybeRefOrGetter<string>, playerId: Ref<string>)
   const act = (action: GameAction) => {
     if (!canSend.value || !game.value || game.value.status !== 'active') return;
     const resolves = action.type === 'resolve_pending' || action.type === 'cancel_pending';
-    if (resolves ? game.value.pendingAction?.playerId !== toValue(playerId) : !canAct.value) return;
+    const event = game.value.pendingEvent;
+    if (action.type === 'respond_event') {
+      if (!event || event.confirmed || event.id !== action.payload.eventId) return;
+    } else if (event || (resolves ? game.value.pendingAction?.playerId !== toValue(playerId) : !canAct.value)) return;
     return mutate({ ...action, commandId: createUuid(), expectedVersion: game.value.version } as GameCommand);
   };
   const join = () => {
@@ -245,4 +250,4 @@ export const useGame = (gameId: MaybeRefOrGetter<string>, playerId: Ref<string>)
     init: loadAndConnect,
     clear
   };
-}
+};

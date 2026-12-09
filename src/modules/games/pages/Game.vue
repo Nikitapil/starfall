@@ -14,6 +14,7 @@ import IconGameResource from '@/components/icons/IconGameResource.vue';
 import AppModal from '@/components/ui/AppModal.vue';
 import LangSwitcher from '@/components/layout/LangSwitcher.vue';
 import AbilityButtons from '../components/board/AbilityButtons.vue';
+import EventModal from '../components/board/EventModal.vue';
 import PendingActionPanel from '../components/board/PendingActionPanel.vue';
 import PlayerStatus from '../components/board/PlayerStatus.vue';
 import CardDetailsModal from '../components/board/CardDetailsModal.vue';
@@ -65,6 +66,7 @@ const allCards = computed(() =>
 const menuOpen = ref(false);
 const selectedCard = shallowRef<Card | null>(null);
 const selectedPile = shallowRef<{ ownerName: string; ownerId?: string } | null>(null);
+const shipDestination = shallowRef<{ card: Card; version: number } | null>(null);
 const confirmation = shallowRef<{
   titleKey: string;
   messageKey: string;
@@ -146,6 +148,13 @@ const requestAction = (action: GameAction) => {
   if (!game.value) {
     return;
   }
+  if (action.type === 'buy_card' && me.value?.mayTopNextShip && !me.value.nextShipToTop) {
+    const card = marketCards.value.find((item) => item.id === action.payload.cardId);
+    if (card?.type === 'ship') {
+      shipDestination.value = { card, version: game.value.version };
+      return;
+    }
+  }
   if (action.type === 'use_ability') {
     const card = myCardsInPlay.value.find((c) => c.id === action.payload.cardId);
     if (card?.abilityStates.find((a) => a.id === action.payload.abilityId)?.kind === 'scrap') {
@@ -211,6 +220,11 @@ const confirmAction = async () => {
   confirmation.value = null;
 };
 
+const buyShip = (onTop: boolean) => {
+  if (!shipDestination.value || shipDestination.value.version !== game.value?.version || !canAct.value) return;
+  act({ type: 'buy_card', payload: { cardId: shipDestination.value.card.id, onTop } });
+  shipDestination.value = null;
+};
 const { t } = useI18n();
 </script>
 
@@ -231,7 +245,17 @@ const { t } = useI18n();
         class="turn-state text-accent"
         role="status"
       >
-        {{ t(game.pendingAction ? 'game.resolve' : isMyTurn ? 'game.yourTurn' : 'game.opponentTurn') }}
+        {{
+          t(
+            game.pendingEvent
+              ? 'game.cardTypes.event'
+              : game.pendingAction
+                ? 'game.resolve'
+                : isMyTurn
+                  ? 'game.yourTurn'
+                  : 'game.opponentTurn'
+          )
+        }}
       </p>
     </header>
     <div
@@ -285,6 +309,12 @@ const { t } = useI18n();
         <p class="mt-4 text-ink-muted">{{ lobby.players.map((p) => p.username).join(' · ') }}</p>
         <p class="mt-2 text-sm text-ink-muted">
           {{ t('game.lobbySummary', { hp: lobby.startingHp, players: lobby.players.length }) }}
+          <span
+            v-for="id in lobby.expansions"
+            :key="id"
+          >
+            · {{ t(`lobby.expansionNames.${id}`) }}</span
+          >
         </p>
         <p
           v-if="isWaitingLobby"
@@ -320,6 +350,12 @@ const { t } = useI18n();
         </p>
         <p class="mt-5 text-sm text-ink-muted">
           {{ t('game.waitingSummary', { hp: game.startingHp }) }}
+          <span
+            v-for="id in game.expansions"
+            :key="id"
+          >
+            · {{ t(`lobby.expansionNames.${id}`) }}</span
+          >
         </p>
       </AppCard>
 
@@ -645,6 +681,39 @@ const { t } = useI18n();
         </AppButton>
       </div>
     </AppModal>
+    <AppModal
+      v-if="shipDestination && shipDestination.version === game?.version"
+      :model-value="true"
+      :title="shipDestination.card.name"
+      :description="t('game.events.shipDestination')"
+      @update:model-value="shipDestination = null"
+    >
+      <template #actions>
+        <AppButton
+          variant="secondary"
+          :disabled="!canAct"
+          @click="buyShip(false)"
+          >{{ t('game.zones.discard') }}</AppButton
+        >
+        <AppButton
+          :disabled="!canAct"
+          @click="buyShip(true)"
+          >{{ t('game.events.onTop') }}</AppButton
+        >
+      </template>
+    </AppModal>
+    <EventModal
+      v-if="game?.pendingEvent && me"
+      :key="game.pendingEvent.id"
+      :event="game.pendingEvent"
+      :player="me"
+      :disabled="!canSend"
+      :loading="isSending"
+      :error="commandError || error"
+      :can-retry="!!uncertainCommand || !!error"
+      @retry="uncertainCommand ? retryCommand() : refresh()"
+      @respond="act({ type: 'respond_event', payload: $event })"
+    />
     <ConfirmActionModal
       v-if="confirmation && confirmation.version === game?.version"
       :title="t(confirmation.titleKey, confirmation.params ?? {})"

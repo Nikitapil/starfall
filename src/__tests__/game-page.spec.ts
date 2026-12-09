@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { createRouter, createMemoryHistory } from 'vue-router';
+import { EventViewDtoNameEnum } from '@/api/swagger/Starfall/data-contracts';
 import Game from '@/modules/games/pages/Game.vue';
 import { validation } from '@/plugins/validation';
 import { i18n } from '@/plugins/i18n';
@@ -66,6 +67,66 @@ const doubleClick = async ({ element }: { element: Element }) => {
 };
 
 describe('game page', () => {
+  it('lets the non-active player confirm an automatic event and wait for the next reveal', async () => {
+    const event = {
+      id: 'event-a',
+      name: EventViewDtoNameEnum.Quasar,
+      eligibleCardIds: [],
+      min: 0,
+      max: 0,
+      confirmed: false
+    };
+    api.getStarfallGame.mockResolvedValue(makeGame({ currentPlayerId: '2', pendingEvent: event }));
+    api.executeStarfallCommand.mockResolvedValue(
+      makeGame({ version: 2, currentPlayerId: '2', pendingEvent: { ...event, confirmed: true } })
+    );
+    await setup();
+    const dialog = new DOMWrapper(document.querySelector('dialog')!);
+    expect(dialog.text()).toContain('Both players draw two cards');
+    expect(dialog.findAll('button')).toHaveLength(1);
+    await findButton(dialog, 'OK').trigger('click');
+    await flushPromises();
+    expect(api.executeStarfallCommand).toHaveBeenCalledWith(
+      { gameId: 'game-1' },
+      expect.objectContaining({ type: 'respond_event', payload: { eventId: 'event-a', cardIds: [] } }),
+      expect.anything()
+    );
+    expect(dialog.text()).toContain('Waiting for your opponent');
+    expect(dialog.findAll('button')).toHaveLength(0);
+    realtimeMock.callbacks!.onState(makeGame({ version: 3, currentPlayerId: '2' }));
+    await flushPromises();
+    expect(document.querySelector('dialog')).toBeNull();
+  });
+
+  it('submits only the selected cards in draw order for Warp Jump', async () => {
+    const eligibleCardIds = ['a', 'b', 'c'];
+    const game = makeGame({
+      pendingEvent: {
+        id: 'warp',
+        name: EventViewDtoNameEnum.WarpJump,
+        eligibleCardIds,
+        min: 2,
+        max: 2,
+        confirmed: false
+      }
+    });
+    game.players[0]!.hand = ['old', ...eligibleCardIds].map((id) => makeCard({ id }));
+    api.getStarfallGame.mockResolvedValue(game);
+    await setup();
+    const dialog = new DOMWrapper(document.querySelector('dialog')!);
+    const options = dialog.findAll('input');
+    expect(options).toHaveLength(3);
+    await options[2]!.setValue(true);
+    expect(findButton(dialog, 'Confirm').attributes('disabled')).toBeDefined();
+    await options[0]!.setValue(true);
+    await findButton(dialog, 'Confirm').trigger('click');
+    expect(api.executeStarfallCommand).toHaveBeenCalledWith(
+      { gameId: 'game-1' },
+      expect.objectContaining({ type: 'respond_event', payload: { eventId: 'warp', cardIds: ['c', 'a'] } }),
+      expect.anything()
+    );
+  });
+
   it.each([
     { target: 0, panel: 'own-status', name: 'Alice' },
     { target: 1, panel: 'opponent-status', name: 'Bob' }

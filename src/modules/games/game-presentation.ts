@@ -103,6 +103,7 @@ export function canAttackBase(game: GameView, playerId: string, card: GameCard) 
     game.status === 'active' &&
     game.currentPlayerId === playerId &&
     !game.pendingAction &&
+    !game.pendingEvent &&
     !!defender?.bases.some((base) => base.id === card.id) &&
     !!attacker &&
     attacker.attack >= (card.currentDefense ?? card.health ?? 0) &&

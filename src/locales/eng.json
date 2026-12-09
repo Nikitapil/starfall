@@ -90,7 +90,11 @@
     "created": "Created",
     "open": "Open",
     "createFailed": "We couldn’t create the game. Please try again.",
-    "loadFailed": "We couldn’t load the games. Please try again."
+    "loadFailed": "We couldn’t load the games. Please try again.",
+    "expansions": "Expansions",
+    "expansionNames": {
+      "crisis_events": "Events"
+    }
   },
   "rules": {
     "sections": {
@@ -322,7 +326,8 @@
     "cardTypes": {
       "ship": "Ship",
       "base": "Base",
-      "outpost": "Outpost"
+      "outpost": "Outpost",
+      "event": "Event"
     },
     "resources": {
       "trade": "{count} Trade",
@@ -397,6 +402,36 @@
     "attackPlayer": "Attack {name} · {count} Combat",
     "tradeDeckCount": "{count} card in trade deck | {count} cards in trade deck",
     "playShip": "Play ship",
-    "playBase": "Play base"
+    "playBase": "Play base",
+    "events": {
+      "title": "Event · {name}",
+      "paused": "Play resumes after both players respond.",
+      "waiting": "Response received. Waiting for your opponent.",
+      "choose": "Choose up to {count}.",
+      "order": "Select {count} in order. You will draw your first selection next.",
+      "shipDestination": "Where will you place this ship with Trade Mission?",
+      "onTop": "Top of deck",
+      "ok": "OK",
+      "names": {
+        "BlackHole": "Black Hole",
+        "Bombardment": "Bombardment",
+        "Comet": "Comet",
+        "GalacticSummit": "Galactic Summit",
+        "Quasar": "Quasar",
+        "Supernova": "Supernova",
+        "TradeMission": "Trade Mission",
+        "WarpJump": "Warp Jump"
+      },
+      "rules": {
+        "BlackHole": "Each player may discard up to two cards from hand. Lose 4 authority for each card short of two, down to 1 authority.",
+        "Bombardment": "Both players choose whether to destroy one of their own bases or lose 6 authority, down to 1.",
+        "Comet": "Each player may scrap up to two cards from their hand, discard pile, or both.",
+        "GalacticSummit": "Both players gain 7 authority.",
+        "Quasar": "Both players draw two cards.",
+        "Supernova": "Scrap the entire trade row. Both players lose 5 authority, down to 1.",
+        "TradeMission": "The active player gains 4 trade and may place the next ship acquired this turn on top of their deck. Their opponent draws two cards.",
+        "WarpJump": "Each player draws three cards, then returns two of the cards just drawn to the top of their deck in their chosen order."
+      }
+    }
   }
 }

@@ -33,6 +33,15 @@ export interface PlayCardCommandDto {
   payload: CardIdPayloadDto;
 }
 
+export interface BuyCardPayloadDto {
+  /**
+   * Card instance id
+   * @example "card-uuid"
+   */
+  cardId: string;
+  onTop?: boolean;
+}
+
 export interface BuyCardCommandDto {
   /**
    * Unique idempotency key
@@ -45,7 +54,27 @@ export interface BuyCardCommandDto {
    */
   expectedVersion: number;
   type: BuyCardCommandDtoTypeEnum;
-  payload: CardIdPayloadDto;
+  payload: BuyCardPayloadDto;
+}
+
+export interface RespondEventPayloadDto {
+  eventId: string;
+  cardIds: string[];
+}
+
+export interface RespondEventCommandDto {
+  /**
+   * Unique idempotency key
+   * @example "uuid"
+   */
+  commandId: string;
+  /**
+   * Expected game state version
+   * @min 0
+   */
+  expectedVersion: number;
+  type: RespondEventCommandDtoTypeEnum;
+  payload: RespondEventPayloadDto;
 }
 
 export interface UseAbilityPayloadDto {
@@ -176,6 +205,7 @@ export interface EndTurnCommandDto {
 }
 
 export interface CreateStarfallGameDto {
+  expansions?: CreateStarfallGameDtoExpansionsEnum[];
   /**
    * Initial authority assigned to both players
    * @min 1
@@ -184,6 +214,15 @@ export interface CreateStarfallGameDto {
    * @example 50
    */
   startingHp: number;
+}
+
+export interface EventViewDto {
+  id: string;
+  name: EventViewDtoNameEnum;
+  eligibleCardIds: string[];
+  min: number;
+  max: number;
+  confirmed: boolean;
 }
 
 export interface StarfallActionDto {
@@ -253,6 +292,7 @@ export interface StarfallCardViewDto {
 export interface StarfallPlayerViewDto {
   username: string;
   nextShipToTop?: boolean;
+  mayTopNextShip?: boolean;
   id: string;
   hp: number;
   money: number;
@@ -268,6 +308,8 @@ export interface StarfallPlayerViewDto {
 }
 
 export interface StarfallGameViewDto {
+  expansions: StarfallGameViewDtoExpansionsEnum[];
+  pendingEvent: EventViewDto | null;
   id: string;
   startingHp: number;
   status: StarfallGameViewDtoStatusEnum;
@@ -314,6 +356,7 @@ export interface StarfallLobbyPlayerDto {
 }
 
 export interface StarfallLobbyDto {
+  expansions: StarfallLobbyDtoExpansionsEnum[];
   id: string;
   status: StarfallLobbyDtoStatusEnum;
   version: number;
@@ -327,6 +370,10 @@ export enum PlayCardCommandDtoTypeEnum {
 
 export enum BuyCardCommandDtoTypeEnum {
   BuyCard = "buy_card",
+}
+
+export enum RespondEventCommandDtoTypeEnum {
+  RespondEvent = "respond_event",
 }
 
 export enum UseAbilityCommandDtoTypeEnum {
@@ -351,6 +398,21 @@ export enum AttackPlayerCommandDtoTypeEnum {
 
 export enum EndTurnCommandDtoTypeEnum {
   EndTurn = "end_turn",
+}
+
+export enum CreateStarfallGameDtoExpansionsEnum {
+  CrisisEvents = "crisis_events",
+}
+
+export enum EventViewDtoNameEnum {
+  BlackHole = "Black Hole",
+  Bombardment = "Bombardment",
+  Comet = "Comet",
+  GalacticSummit = "Galactic Summit",
+  Quasar = "Quasar",
+  Supernova = "Supernova",
+  TradeMission = "Trade Mission",
+  WarpJump = "Warp Jump",
 }
 
 export enum StarfallActionDtoNameEnum {
@@ -433,6 +495,11 @@ export enum StarfallCardViewDtoFractionEnum {
 export enum StarfallCardViewDtoTypeEnum {
   Ship = "ship",
   Base = "base",
+  Event = "event",
+}
+
+export enum StarfallGameViewDtoExpansionsEnum {
+  CrisisEvents = "crisis_events",
 }
 
 export enum StarfallGameViewDtoStatusEnum {
@@ -445,6 +512,10 @@ export enum StarfallGameListItemDtoStatusEnum {
   Waiting = "waiting",
   Active = "active",
   Finished = "finished",
+}
+
+export enum StarfallLobbyDtoExpansionsEnum {
+  CrisisEvents = "crisis_events",
 }
 
 export enum StarfallLobbyDtoStatusEnum {
