@@ -8,7 +8,7 @@ import AppCard from '@/components/ui/AppCard.vue';
 import StarfallLoader from '@/components/ui/StarfallLoader.vue';
 import { useGame } from '../useGame';
 import type { GameAction, GameCard as Card } from '../game-types';
-import { canAttackBase } from '../game-presentation';
+import { canAttackBase, getMarketCards } from '../game-presentation';
 import TableCard from '../components/board/TableCard.vue';
 import IconGameResource from '@/components/icons/IconGameResource.vue';
 import AppModal from '@/components/ui/AppModal.vue';
@@ -53,11 +53,11 @@ onUnmounted(clear);
 const protectedByOutpost = computed(() => opponent.value?.bases.some((card) => card.outpost));
 const canAttackPlayer = computed(() => canAct.value && !protectedByOutpost.value && (me.value?.attack ?? 0) > 0);
 const myCardsInPlay = computed(() => [...(me.value?.bases ?? []), ...(me.value?.playedShips ?? [])]);
+const marketCards = computed(() => (game.value ? getMarketCards(game.value) : []));
 const allCards = computed(() =>
   game.value
     ? [
-        ...game.value.tradeRow,
-        ...(game.value.explorer ? [game.value.explorer] : []),
+        ...marketCards.value,
         ...game.value.scrappedCards,
         ...game.value.players.flatMap((p) => [...(p.hand ?? []), ...p.bases, ...p.playedShips, ...p.discard])
       ]
@@ -80,10 +80,6 @@ const inspectedCard = computed(() => {
 });
 
 const enemyCards = computed(() => [...(opponent.value?.bases ?? []), ...(opponent.value?.playedShips ?? [])]);
-const marketCards = computed(() => [
-  ...(game.value?.explorer ? [game.value.explorer] : []),
-  ...(game.value?.tradeRow ?? [])
-]);
 const inspectedLocation = computed(() => {
   const id = inspectedCard.value?.id;
   if (!id) return null;
@@ -137,9 +133,7 @@ const hasUnusedOptions = computed(
     !!me.value &&
     ((me.value.hand?.length ?? 0) > 0 ||
       hasAvailableAttack.value ||
-      [...(game.value?.tradeRow ?? []), ...(game.value?.explorer ? [game.value.explorer] : [])].some(
-        (c) => c.cost <= me.value!.money
-      ) ||
+      marketCards.value.some((c) => c.cost <= me.value!.money) ||
       myCardsInPlay.value.some((card) =>
         card.abilityStates.some((a) => a.isAvailable && a.kind !== StarfallAbilityStateDtoKindEnum.Scrap)
       ))

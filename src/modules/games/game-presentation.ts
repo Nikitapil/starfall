@@ -4,6 +4,10 @@ import type { GameCard, GameView } from './game-types';
 
 const { t } = i18n.global;
 
+export function getMarketCards(game: GameView) {
+  return game.explorer ? [game.explorer, ...game.tradeRow] : game.tradeRow;
+}
+
 export function cardDisplayName(card: GameCard) {
   return card.eventCode ? t(`game.events.names.${card.eventCode}`) : card.name;
 }
@@ -194,7 +198,7 @@ export function pendingChoices(game: GameView, playerId: string) {
         ...result,
         title: t('game.choices.free'),
         canCancel: true,
-        cards: game.tradeRow
+        cards: getMarketCards(game)
           .filter((card) => card.type === 'ship')
           .map((card) => ({ card, zone: t('game.zones.tradeRow') }))
       };

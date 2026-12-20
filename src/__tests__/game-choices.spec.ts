@@ -33,7 +33,7 @@ describe('pending choices', () => {
     ['choose_trade_card_to_scrap', 'trade-ship', 2],
     ['choose_base_to_destroy', 'enemy-base', 1],
     ['choose_ship_to_copy', 'copy-target', 1],
-    ['choose_free_ship', 'trade-ship', 1]
+    ['choose_free_ship', 'explorer-1', 2]
   ])('selects a legal single target for %s', async (type, target, count) => {
     const game = choiceGame({ type });
     const choices = pendingChoices(game, '1')!;
@@ -50,6 +50,14 @@ describe('pending choices', () => {
     expect(wrapper.text()).toContain('0 selected');
     expect(button(wrapper, 'Confirm choice').attributes('disabled')).toBeDefined();
     wrapper.unmount();
+  });
+  it('offers the visible Explorer alongside trade ships only while supplies last', () => {
+    const game = choiceGame({ type: 'choose_free_ship' });
+    const targets = () => pendingChoices(game, '1')!.cards.map(({ card }) => card.id);
+    expect(targets()).toEqual(['explorer-1', 'trade-ship']);
+    game.explorer = null;
+    game.explorersCount = 0;
+    expect(targets()).toEqual(['trade-ship']);
   });
   it('selects scrap cards only from the specified zones, enforces maximum, and allows skip at min zero', async () => {
     const game = choiceGame({
