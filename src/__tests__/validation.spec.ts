@@ -15,9 +15,9 @@ describe('required validation', () => {
   );
 
   it.each(['', '   ', '\t\n', null, undefined])('rejects an empty value: %s', async (value) => {
-    const result = await validate(value, 'required', { label: 'Starting hp' });
+    const result = await validate(value, 'required', { label: 'Starting HP' });
     expect(result.valid).toBe(false);
-    expect(result.errors).toEqual(['Starting hp is required']);
+    expect(result.errors).toEqual(['Starting HP is required']);
   });
 
   it('keeps the fallback field label', async () => {

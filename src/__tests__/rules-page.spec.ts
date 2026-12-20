@@ -23,12 +23,12 @@ describe('Rules page', () => {
 
     expect(wrapper.findAll('#setup ol li strong').map((heading) => heading.text())).toEqual([
       'Prepare personal decks.',
-      'Set Authority.'
+      'Set starting HP.'
     ]);
     expect(wrapper.findAll('#cards h3').map((heading) => heading.text())).toEqual([
       'Trade',
       'Combat',
-      'Authority',
+      'HP',
       'Ships',
       'Bases'
     ]);

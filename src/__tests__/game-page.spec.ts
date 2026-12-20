@@ -430,7 +430,7 @@ describe('game page', () => {
     expect(card.text()).toContain('Draw 2 cards');
     expect(card.text()).toMatch(/Ally:\s+\+3 Combat/);
     expect(card.text()).toMatch(/Scrap:\s+\+4 Trade/);
-    expect(card.text()).toContain('+1 Authority');
+    expect(card.text()).toContain('+1 HP');
     expect(card.findAll('.card-effect')).toHaveLength(4);
     expect(document.querySelector('dialog')).toBeNull();
     i18n.global.locale.value = 'rus';

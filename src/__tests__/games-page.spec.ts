@@ -241,7 +241,7 @@ describe('Game creation', () => {
   });
 
   it.each([
-    ['', 'Starting hp is required'],
+    ['', 'Starting HP is required'],
     ['0', 'Min value is 10'],
     ['-1', 'Min value is 10'],
     ['1', 'Min value is 10'],
@@ -274,7 +274,7 @@ describe('Game creation', () => {
     const { dialog, router } = await openCreation();
     await dialog.get('input').setValue('');
     await dialog.get('form').trigger('submit');
-    await vi.waitFor(() => expect(dialog.get('[role="alert"]').text()).toBe('Starting hp is required'));
+    await vi.waitFor(() => expect(dialog.get('[role="alert"]').text()).toBe('Starting HP is required'));
     expect(createStarfallGame).not.toHaveBeenCalled();
 
     await dialog.get('input').setValue(75);
