@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { createRouter, createMemoryHistory } from 'vue-router';
+import { CrisisEventCode } from '@/api/swagger/Starfall/data-contracts';
 import Game from '@/modules/games/pages/Game.vue';
 import { validation } from '@/plugins/validation';
 import { i18n } from '@/plugins/i18n';
@@ -66,6 +67,92 @@ const doubleClick = async ({ element }: { element: Element }) => {
 };
 
 describe('game page', () => {
+  it('lets the non-active player confirm an automatic event and wait for the next reveal', async () => {
+    const event = {
+      id: 'event-a',
+      eventCode: CrisisEventCode.Quasar,
+      name: 'Quasar',
+      eligibleCardIds: [],
+      min: 0,
+      max: 0,
+      confirmed: false
+    };
+    api.getStarfallGame.mockResolvedValue(makeGame({ currentPlayerId: '2', pendingEvent: event }));
+    api.executeStarfallCommand.mockResolvedValue(
+      makeGame({ version: 2, currentPlayerId: '2', pendingEvent: { ...event, confirmed: true } })
+    );
+    const wrapper = await setup();
+    const panel = wrapper.find('.game-table .pending-overlay');
+    expect(panel.text()).toContain('Both players draw two cards');
+    expect(document.querySelector('dialog[open]')).toBeNull();
+    await findButton(panel, 'OK').trigger('click');
+    await flushPromises();
+    expect(api.executeStarfallCommand).toHaveBeenCalledWith(
+      { gameId: 'game-1' },
+      expect.objectContaining({ type: 'respond_event', payload: { eventId: 'event-a', cardIds: [] } }),
+      expect.anything()
+    );
+    expect(panel.text()).toContain('Waiting for your opponent');
+    expect(panel.findAll('button').map((b) => b.text())).not.toContain('OK');
+    await panel.get('header button').trigger('click');
+    realtimeMock.callbacks!.onState(
+      makeGame({ version: 3, currentPlayerId: '2', pendingEvent: { ...event, id: 'event-b' } })
+    );
+    await flushPromises();
+    expect(findButton(wrapper.find('.pending-overlay'), 'OK').isVisible()).toBe(true);
+    realtimeMock.callbacks!.onState(makeGame({ version: 4, currentPlayerId: '2' }));
+    await flushPromises();
+    expect(wrapper.find('.pending-overlay').exists()).toBe(false);
+  });
+
+  it('submits only the selected cards in draw order for Warp Jump', async () => {
+    const eligibleCardIds = ['a', 'b', 'c'];
+    const game = makeGame({
+      pendingEvent: {
+        id: 'warp',
+        eventCode: CrisisEventCode.WarpJump,
+        name: 'Warp Jump',
+        eligibleCardIds,
+        min: 2,
+        max: 2,
+        confirmed: false
+      }
+    });
+    game.players[0]!.hand = ['old', ...eligibleCardIds].map((id) =>
+      makeCard({ id, name: id === 'b' ? 'Explorer' : 'Scout' })
+    );
+    api.getStarfallGame.mockResolvedValue(game);
+    const wrapper = await setup();
+    const panel = wrapper.find('.game-table .pending-overlay');
+    const options = panel.findAll('input');
+    expect(options).toHaveLength(3);
+    await options[2]!.setValue(true);
+    expect(findButton(panel, 'Confirm').attributes('disabled')).toBeDefined();
+    const toggle = panel.get('header button');
+    await toggle.trigger('click');
+    expect(options[2]!.isVisible()).toBe(false);
+    realtimeMock.callbacks!.onState({ ...game, version: game.version + 1 });
+    await flushPromises();
+    expect(options[2]!.isVisible()).toBe(false);
+    expect(api.executeStarfallCommand).not.toHaveBeenCalled();
+    await toggle.trigger('click');
+    expect(options[2]!.element.checked).toBe(true);
+    await options[0]!.setValue(true);
+    expect(options[1]!.element.disabled).toBe(true);
+    await panel.get('button[aria-label="View Explorer details"]').trigger('click');
+    const details = new DOMWrapper(document.querySelector('dialog[open]')!);
+    expect(details.get('h2').text()).toBe('Explorer');
+    await details.get('button[aria-label="Close dialog"]').trigger('click');
+    expect(document.querySelector('dialog[open]')).toBeNull();
+    expect(api.executeStarfallCommand).not.toHaveBeenCalled();
+    await findButton(panel, 'Confirm').trigger('click');
+    expect(api.executeStarfallCommand).toHaveBeenCalledWith(
+      { gameId: 'game-1' },
+      expect.objectContaining({ type: 'respond_event', payload: { eventId: 'warp', cardIds: ['c', 'a'] } }),
+      expect.anything()
+    );
+  });
+
   it.each([
     { target: 0, panel: 'own-status', name: 'Alice' },
     { target: 1, panel: 'opponent-status', name: 'Bob' }
@@ -275,7 +362,7 @@ describe('game page', () => {
       type: 'use_ability',
       payload: { cardId: 'destroyer', abilityId: 'ally:0' }
     });
-    expect(wrapper.get('[aria-labelledby="pending-title"]').isVisible()).toBe(true);
+    expect(wrapper.get('.pending-overlay').isVisible()).toBe(true);
   });
 
   it('shows every board area together without navigation tabs', async () => {
@@ -299,7 +386,7 @@ describe('game page', () => {
       })
     );
     const wrapper = await setup();
-    expect(wrapper.get('[aria-labelledby="pending-title"]').isVisible()).toBe(true);
+    expect(wrapper.get('.pending-overlay').isVisible()).toBe(true);
     await inspectCard(wrapper.get('button[aria-label="View Scout details"]'));
     const details = new DOMWrapper(document.querySelector('dialog')!);
     expect(findButton(details, 'Play ship').attributes('disabled')).toBeDefined();

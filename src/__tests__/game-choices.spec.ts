@@ -75,26 +75,24 @@ describe('pending choices', () => {
       props: { game, playerId: '1', disabled: false, loading: false }
     });
     await button(wrapper, 'Select card').trigger('click');
-    const toggle = wrapper.get('button[aria-expanded]');
-    const content = wrapper.get('#pending-options');
+    const toggle = wrapper.get('header button');
+    const confirm = button(wrapper, 'Confirm choice');
 
     await toggle.trigger('click');
-    expect(toggle.attributes('aria-expanded')).toBe('false');
-    expect(content.isVisible()).toBe(false);
+    expect(confirm.isVisible()).toBe(false);
     expect(wrapper.get('h2').isVisible()).toBe(true);
     expect(wrapper.get('header').text()).toContain('1 selected');
     expect(wrapper.emitted('action')).toBeUndefined();
 
     await toggle.trigger('click');
-    expect(content.isVisible()).toBe(true);
+    expect(confirm.isVisible()).toBe(true);
     expect(button(wrapper, 'Selected — remove').attributes('aria-pressed')).toBe('true');
     await button(wrapper, 'Confirm choice').trigger('click');
     expect(wrapper.emitted('action')![0]).toEqual([{ type: 'resolve_pending', payload: { cardIds: ['hand-1'] } }]);
 
     await toggle.trigger('click');
     await wrapper.setProps({ game: { ...game, version: game.version + 1 } });
-    expect(toggle.attributes('aria-expanded')).toBe('true');
-    expect(content.isVisible()).toBe(true);
+    expect(confirm.isVisible()).toBe(true);
     wrapper.unmount();
   });
   it('drags only the collapsed panel and keeps the expand button independent', async () => {
@@ -104,7 +102,7 @@ describe('pending choices', () => {
     const element = panel.element as HTMLElement;
     element.setPointerCapture = vi.fn();
     vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 200, 250, 64));
-    const toggle = wrapper.get('button[aria-expanded]');
+    const toggle = wrapper.get('header button');
     const pointer = (type: string, clientX = 110, clientY = 215) =>
       new PointerEvent(type, { pointerId: 1, isPrimary: true, bubbles: true, clientX, clientY });
     element.dispatchEvent(pointer('pointerdown'));

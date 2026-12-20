@@ -2,7 +2,7 @@
 import { useI18n } from '@/plugins/i18n';
 import AppModal from '@/components/ui/AppModal.vue';
 import type { GameCard } from '../../game-types';
-import { factionNames } from '../../game-presentation';
+import { cardDisplayName, factionNames } from '../../game-presentation';
 import AppButton from '@/components/ui/AppButton.vue';
 
 defineProps<{ title: string; cards: GameCard[]; dismissible: boolean }>();
@@ -35,7 +35,7 @@ const { t } = useI18n();
           block
           @click="$emit('inspect', card)"
         >
-          {{ card.name }} <span class="text-xs text-ink-muted">· {{ factionNames[card.fraction] }}</span>
+          {{ cardDisplayName(card) }} <span class="text-xs text-ink-muted">· {{ factionNames[card.fraction] }}</span>
         </AppButton>
       </li>
     </ul>

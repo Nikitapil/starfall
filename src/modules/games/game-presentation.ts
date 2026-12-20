@@ -4,6 +4,10 @@ import type { GameCard, GameView } from './game-types';
 
 const { t } = i18n.global;
 
+export function cardDisplayName(card: GameCard) {
+  return card.eventCode ? t(`game.events.names.${card.eventCode}`) : card.name;
+}
+
 export const factionNames = {
   get none() {
     return t('game.factions.none');
@@ -103,6 +107,7 @@ export function canAttackBase(game: GameView, playerId: string, card: GameCard) 
     game.status === 'active' &&
     game.currentPlayerId === playerId &&
     !game.pendingAction &&
+    !game.pendingEvent &&
     !!defender?.bases.some((base) => base.id === card.id) &&
     !!attacker &&
     attacker.attack >= (card.currentDefense ?? card.health ?? 0) &&

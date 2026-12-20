@@ -25,6 +25,7 @@ import type {
   JoinStarfallGameParams,
   PlayCardCommandDto,
   ResolvePendingCommandDto,
+  RespondEventCommandDto,
   StarfallGameListItemDto,
   StarfallGameViewDto,
   StarfallLobbyDto,
@@ -155,6 +156,7 @@ export class StarfallApi<
     data:
       | PlayCardCommandDto
       | BuyCardCommandDto
+      | RespondEventCommandDto
       | UseAbilityCommandDto
       | ResolvePendingCommandDto
       | CancelPendingCommandDto

@@ -2,7 +2,7 @@
 import { useId } from 'vue';
 import type { GameCard } from '../../game-types';
 
-defineProps<{ type: 'ship' | 'base'; fraction: GameCard['fraction']; outpost?: boolean }>();
+defineProps<{ type: GameCard['type']; fraction: GameCard['fraction']; outpost?: boolean }>();
 const id = useId();
 
 type Artwork = { hull: string; panels: string; lines: string; lights: string };
@@ -173,6 +173,23 @@ const artByFaction: Record<GameCard['fraction'], Record<'ship' | 'base', Artwork
       opacity=".1"
     />
     <g
+      v-if="type === 'event'"
+      stroke="currentColor"
+    >
+      <ellipse
+        cx="80"
+        cy="40"
+        rx="42"
+        ry="12"
+        transform="rotate(-20 80 40)"
+      />
+      <path
+        d="M80 10L85 33L105 40L85 45L80 70L75 46L55 40L75 34Z"
+        fill="currentColor"
+      />
+    </g>
+    <g
+      v-else
       stroke="currentColor"
       stroke-width="1.3"
       stroke-linejoin="round"

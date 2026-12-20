@@ -2,9 +2,12 @@
 import { ref, useId, type VNode } from 'vue';
 import AppButton from './AppButton.vue';
 
-const props = withDefaults(defineProps<{ title: string; description?: string; dismissible?: boolean }>(), {
-  dismissible: true
-});
+const props = withDefaults(
+  defineProps<{ title: string; description?: string; dismissible?: boolean; hideClose?: boolean }>(),
+  {
+    dismissible: true
+  }
+);
 
 const isOpen = defineModel<boolean>({ default: false });
 const titleId = useId();
@@ -74,6 +77,7 @@ const handleBackdropClick = (event: MouseEvent) => {
           </p>
         </div>
         <AppButton
+          v-if="!hideClose"
           variant="ghost"
           size="sm"
           aria-label="Close dialog"

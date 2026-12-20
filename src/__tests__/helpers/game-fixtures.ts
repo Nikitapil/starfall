@@ -29,12 +29,14 @@ export const makeGame = (overrides: Partial<GameView> = {}): GameView =>
   ({
     id: 'game-1',
     startingHp: 50,
+    expansions: [],
     status: 'active',
     currentPlayerId: '1',
     winnerId: null,
     turnNumber: 1,
     version: 1,
     pendingAction: null,
+    pendingEvent: null,
     tradeRow: [makeCard({ id: 'trade-1', name: 'Cutter', cost: 2 })],
     explorersCount: 10,
     explorer: makeCard({ id: 'explorer-1', name: 'Explorer', cost: 2, money: 2 }),
@@ -79,6 +81,7 @@ export const makeLobby = (overrides: Partial<StarfallLobbyDto> = {}): StarfallLo
     id: 'game-1',
     version: 1,
     startingHp: 50,
+    expansions: [],
     status: 'active',
     players: [
       { id: '1', username: 'Alice' },

@@ -215,6 +215,16 @@ const openCreation = async () => {
 };
 
 describe('Game creation', () => {
+  it('includes the checked expansion in the creation request', async () => {
+    createStarfallGame.mockResolvedValue({ id: 'with-events' });
+    const { dialog } = await openCreation();
+    await dialog.get('input[type="checkbox"]').setValue(true);
+    await dialog.get('button[type="submit"]').trigger('click');
+    await vi.waitFor(() =>
+      expect(createStarfallGame).toHaveBeenCalledWith({ startingHp: 50, expansions: ['crisis_events'] })
+    );
+  });
+
   it('creates with the default 50 HP and navigates to the new game', async () => {
     createStarfallGame.mockResolvedValue({ id: 'new-game' });
     const { dialog, router } = await openCreation();
